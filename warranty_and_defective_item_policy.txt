@@ -1,0 +1,12 @@
+WARRANTY AND DEFECTIVE ITEM POLICY
+
+1. Store Return Window vs. Manufacturer Warranty
+- Defects reported within 14 calendar days of delivery are handled directly under the store's Return and Replacement Policy.
+- Defects occurring after 14 calendar days from delivery are covered under the manufacturer's warranty (typically 6 to 12 months, depending on the brand).
+
+2. Warranty Claim Requirements
+- Customers claiming manufacturer warranty after 14 days need their original order ID, purchase invoice, and a brief description or photo/video of the defect.
+- Physical damage, liquid damage, and unauthorized repairs void warranty coverage.
+
+3. Support Routing
+- Automated triage should provide the customer with their invoice/order confirmation details and escalate post-14-day warranty claims to human support for manufacturer coordination.

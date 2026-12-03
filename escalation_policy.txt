@@ -1,0 +1,17 @@
+ESCALATION POLICY
+
+1. Mandatory Human Escalation Triggers
+Tickets must be escalated to a human support specialist immediately when any of the following apply:
+- Conflicting or unverified account/order details (e.g., multiple order IDs or mismatched customer email addresses).
+- Disputes involving carrier delivery status (e.g., marked "Delivered" or "Refused" while customer denies it).
+- Requests for post-dispatch address changes or manual courier intercepts.
+- Repeated payment failures with bank debit confirmation where no order was created.
+- Legal threats, chargeback notices, fraud claims, or abusive language.
+- Requests involving warranty claims, custom exceptions, or policy overrides.
+
+2. Low-Confidence Rule
+- If the automated triage confidence is low, or if a ticket spans two or more distinct issue categories (e.g., billing + technical bug + return), escalate to a human agent rather than guessing.
+
+3. Escalation Handling Requirements
+- Every escalated ticket must include a clear, specific reason summarizing what was checked and why human intervention is needed.
+- Automated replies on escalated tickets must inform the customer that their case has been forwarded to a specialist without promising specific resolution times or guaranteed outcomes.

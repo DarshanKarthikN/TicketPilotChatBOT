@@ -1,0 +1,13 @@
+ACCOUNT AND TECHNICAL SUPPORT POLICY
+
+1. Login & OTP Issues
+- One-Time Passwords (OTPs) expire after 5 minutes and are limited to 5 attempts per hour.
+- For delayed OTPs, advise customers to check spam/junk folders, verify their registered email/phone number, and wait 10 minutes before requesting a new code.
+
+2. Password Resets & Account Lockouts
+- Accounts temporarily lock for 30 minutes after 5 consecutive failed login attempts.
+- Automated agents must never ask for, view, or manually reset customer passwords; direct customers to the official password reset flow.
+
+3. App & Checkout Errors
+- For transient errors (e.g., 500/502 errors, stuck checkout screens, or app crashes), ask the customer to clear cache/update the app and retry.
+- If an account error prevents a customer from submitting a time-sensitive return or refund request within the 14-day window, log the timestamp and escalate to human support so the deadline is honored.

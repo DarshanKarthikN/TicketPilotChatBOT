@@ -1,0 +1,18 @@
+SHIPPING AND DELIVERY POLICY
+
+1. Dispatch & Transit Windows
+- Standard orders are dispatched within 1 to 2 business days of payment confirmation.
+- Standard delivery takes 3 to 5 business days for metro cities and 5 to 8 business days for non-metro locations.
+
+2. Address Changes & Order Cancellations
+- Delivery address updates and cancellations are permitted only while the order status is "Processing" or "Confirmed" (prior to dispatch).
+- Once an order status changes to "Shipped" or "In Transit", the delivery address cannot be modified and the order cannot be canceled; the customer must wait for delivery and initiate a return if eligible.
+
+3. Tracking & Delivery Attempts
+- Tracking links become active within 24 hours of dispatch.
+- If tracking shows no movement for more than 72 hours, support will open an investigation with the courier partner.
+- Couriers make up to 3 delivery attempts. If a package is marked "Refused" or "Undeliverable" inaccurately, support must verify the delivery log with the carrier within 2 business days.
+
+4. Missing Items in Multi-Item Orders
+- Multi-item orders may ship in separate packages. Support must verify whether a second tracking number exists before treating an item as missing.
+- If all packages are marked delivered and an item is still missing, the customer must report it within 48 hours of delivery.

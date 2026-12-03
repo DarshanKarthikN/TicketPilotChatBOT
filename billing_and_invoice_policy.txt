@@ -1,0 +1,13 @@
+BILLING AND INVOICE POLICY
+
+1. Payment Charges & Failed Transactions
+- If an order payment fails at checkout but the customer's bank/UPI account is debited, the amount is automatically reversed by the payment gateway within 3 to 5 business days.
+- Duplicate charges for the same order ID qualify for an immediate full reversal of the extra charge once verified.
+
+2. Promo Codes & Discounts
+- Promo codes must be applied prior to completing checkout and cannot be retroactively applied to already paid orders.
+- Expired, single-use, or minimum-cart-value promo codes cannot be manually overridden by automated support.
+
+3. Tax & GST Invoices
+- Standard order invoices are emailed automatically upon dispatch.
+- Requests for itemized GST/tax invoices or updated billing details must be fulfilled within 2 business days; GST number additions after invoice generation require billing team review.
