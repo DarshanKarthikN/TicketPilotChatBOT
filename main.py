@@ -1,8 +1,30 @@
 from dotenv import load_dotenv
+import math
+import hashlib
 import logging
 import json
 from google import genai
 from google.genai import types
+import time
+from pathlib import Path
+
+
+load_dotenv()
+client = genai.Client()
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s: %(message)s",
+    handlers=[
+        logging.FileHandler("triage.log", encoding="utf-8"),
+        logging.StreamHandler(),
+    ],
+)
+logger = logging.getLogger("triage_agent")
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
+
+
 
 def lookup_order_status(order_id: str) -> dict:
     with open("orders.json", "r", encoding="utf-8") as f:
@@ -89,17 +111,143 @@ def check_refund_eligibility(ticket_id: str)-> dict:
 
     return {"TICKET_ID":upper_id,"ELIGIBILITY":msg}
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s %(levelname)s: %(message)s",
-    handlers=[
-        logging.FileHandler("triage.log", encoding="utf-8"),
-        logging.StreamHandler(),
-    ],
-)
-logger = logging.getLogger("triage_agent")
-logging.getLogger("httpx").setLevel(logging.WARNING)
-logging.getLogger("httpcore").setLevel(logging.WARNING)
+policy_filenames = ['account_and_technical_support_policy.txt','billing_and_invoice_policy.txt','escalation_policy.txt','refund_policy.txt','return_and_replacement_policy.txt','shipping_and_delivery_policy.txt','warranty_and_defective_item_policy.txt']
+
+def chunk_text(text: str, max_chars: int = 300, overlap: int = 30) -> list[str]:
+    cleaned = "\n".join(line.strip() for line in text.strip().splitlines() if line.strip())
+    if not cleaned:
+        return []
+
+    paragraphs = [p.strip() for p in cleaned.split("\n") if p.strip()]
+    chunks: list[str] = []
+    current = ""
+
+    for para in paragraphs:
+        candidate = f"{current}\n{para}".strip() if current else para
+        if len(candidate) <= max_chars:
+            current = candidate
+            continue
+
+        if current:
+            chunks.append(current)
+            tail = current[-overlap:] if overlap > 0 and len(current) > overlap else ""
+            current = f"{tail}\n{para}".strip() if tail else para
+        else:
+            start = 0
+            step = max(1, max_chars - overlap)
+            while start < len(para):
+                piece = para[start : start + max_chars].strip()
+                if piece:
+                    chunks.append(piece)
+                start += step
+            current = ""
+
+    if current:
+        chunks.append(current)
+
+    return chunks
+
+
+def load_cache():
+    if not Path("policy_embeddings_cache.json").exists():
+        return {}
+    with open("policy_embeddings_cache.json", "r", encoding="utf-8") as fp:
+        return json.load(fp)
+
+def save_cache(cache: dict) -> None:
+    with open("policy_embeddings_cache.json", "w", encoding="utf-8") as f:
+        json.dump(cache, f, indent=2)
+
+
+def embed_texts(texts: list[str], task_type: str = "RETRIEVAL_DOCUMENT") -> list[list[float]]:
+    if not texts:
+        return []
+    result = client.models.embed_content(
+        model="gemini-embedding-001",
+        contents=texts,
+        config=types.EmbedContentConfig(task_type=task_type),
+    )
+    return [list(emb.values) for emb in result.embeddings]
+
+
+def build_policy_index() -> list[dict]:
+    cache = load_cache()
+    indexed_chunks: list[dict] = []
+    missing_items: list[tuple[str, str, str]] = []  # (key, source, text)
+
+    for filename in policy_filenames:
+        content = Path(filename).read_text(encoding="utf-8")
+        parts = chunk_text(content)
+        for idx, part in enumerate(parts):
+            chunk_id = f"{filename}#c{idx}"
+            digest = hashlib.sha256(part.encode("utf-8")).hexdigest()
+            indexed_chunks.append({
+                "chunk_id": chunk_id,
+                "source": filename,
+                "hash": digest,
+                "text": part,
+            })
+            if digest not in cache:
+                missing_items.append((digest, filename, part))
+
+    if missing_items:
+        logger.info("Embedding %d new policy chunk(s) into %s...", len(missing_items), "policy_embeddings_cache.json")
+        vectors = embed_texts([item[2] for item in missing_items])
+        for (digest, source, part), vec in zip(missing_items, vectors):
+            cache[digest] = {
+                "source": source,
+                "text": part,
+                "embedding": vec,
+            }
+        save_cache(cache)
+
+    for item in indexed_chunks:
+        cached = cache.get(item["hash"], {})
+        item["embedding"] = cached.get("embedding", [])
+
+    return [item for item in indexed_chunks if item["embedding"]]
+
+POLICY_INDEX: list[dict] = build_policy_index()
+
+def cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:
+    if not vec_a or not vec_b or len(vec_a) != len(vec_b):
+        return 0.0
+    dot = sum(a * b for a, b in zip(vec_a, vec_b))
+    norm_a = math.sqrt(sum(a * a for a in vec_a))
+    norm_b = math.sqrt(sum(b * b for b in vec_b))
+    if norm_a == 0.0 or norm_b == 0.0:
+        return 0.0
+    return dot / (norm_a * norm_b)
+
+
+
+def search_policy_docs(query: str, top_k: int = 3) -> dict:
+    clean_query = (query or "").strip()
+    if not clean_query:
+        return {"query": query, "results": [], "error": "Empty query"}
+    if not POLICY_INDEX:
+        return {"query": clean_query, "results": [], "error": "No policy chunks indexed"}
+
+    query_vec = embed_texts([clean_query],"RETRIEVAL_QUERY")[0]
+    scored = []
+    for entry in POLICY_INDEX:
+        score = cosine_similarity(query_vec, entry["embedding"])
+        scored.append({
+            "chunk_id": entry["chunk_id"],
+            "source": entry["source"],
+            "score": round(score, 4),
+            "text": entry["text"],
+        })
+
+    scored.sort(key=lambda item: item["score"], reverse=True)
+    return {
+        "query": clean_query,
+        "top_k": top_k,
+        "results": scored[: max(1, int(top_k))],
+    }
+
+
+
 
 
 escalation_count = 0
@@ -142,6 +290,11 @@ order_tool_pattern = types.Tool(
             "name": "escalate_to_human",
             "description": "validates the reason provided to escalate to human and checks if it can answer this ticket and decide whether to escalate it to humans or answer on own.",
             "parameters": {"type": "OBJECT","properties": {"reason": {"type": "STRING","description": "Looks up the ticket id's corresponding reason to be escalated and dicides whether it can answer it or not.",}},"required": ["reason"]}
+        },
+        {
+            "name": "search_policy_docs",
+            "description": "Search store policy documents using semantic similarity and return top matching policy chunks with chunk_id, source, score, and text.",
+            "parameters": {"type": "OBJECT","properties": {"query": {"type": "STRING", "description": "Policy question or topic (refunds, return windows, shipping timelines, billing, warranty, escalation)"},"top_k": {"type": "INTEGER", "description": "Number of top chunks to return (default 3)"},},"required": ["query"],},
         }    
     ]
 )
@@ -154,17 +307,18 @@ For each support ticket provided:
    - Use `lookup_order_status` if an order ID is present.
    - Use `lookup_customer` if a customer email is present.
    - Use `check_refund_eligibility` when the customer asks for a refund, return, replacement, or mentions a damaged/wrong/missing item or failed/duplicate payment.
-   - use `escalate_to_human` when you are low in confidence about a ticket, provide a clear reason  .
+   - use `escalate_to_human` when you are low in confidence about a ticket, provide a clear reason.
+   - use `search_policy_docs` BEFORE drafting any reply that mentions a refund, return/replacement, shipping/delivery window, billing/invoice rule, warranty, account/security rule, escalation, or any deadline/timeframe/policy rule. Base all policy claims and timeframes strictly on the retrieved chunks rather than guessing.
 3. Once you have enough context (and no further tool calls are needed), return your final response in this exact format:
 
 Category: <return|billing|shipping|bug|other>
+Policy Chunks Used: <comma-separated chunk_id values used, or None>
 Draft Reply:
-<short, polite, helpful customer reply; do not invent policy dates or guarantees>
+<short, polite, helpful customer reply; do not invent policy dates or guarantees; rather use the search_policy_docs function to get the policy and add it to the reply>
+
+4. In your reply always cite the exact policy which was used (if used, if it is a clear reply, you may choose not to use any policy, but dont invent one) in a seperate line quoting it. Make no changes, use the exact lines.
+5. Strict rule, do not make a sure reply if you can find not policies related to it, escalate it to humans if you are so unsure  
 """
-
-load_dotenv()
-client = genai.Client()
-
 
 def execute_tool(tool_call) -> dict:
     name = tool_call.name
@@ -180,10 +334,13 @@ def execute_tool(tool_call) -> dict:
         return check_refund_eligibility(ticket_id=args.get("ticket_id", ""))
     if name == "escalate_to_human":
         return escalate_to_human(reason=args.get("reason", ""))
+    if name == "search_policy_docs":
+        return search_policy_docs(query=args.get("query", ""),top_k=args.get("top_k", 3))
     return {"error":"Unknown tool called"}
 
 def triage_single_ticket(client: genai.Client, ticket_id: str, ticket: dict) -> dict:
     MAX_TOOL_ROUNDS = 5
+    retrieved_chunk_ids = []
     chat = client.chats.create(
         model="gemini-3.5-flash-lite",
         config=types.GenerateContentConfig(
@@ -210,6 +367,12 @@ def triage_single_ticket(client: genai.Client, ticket_id: str, ticket: dict) -> 
         for tool_call in response.function_calls:
             tools_called.append(tool_call.name)
             result = execute_tool(tool_call)
+            if tool_call.name == "search_policy_docs":
+                for item in result.get("results", []):
+                    cid = item.get("chunk_id")
+                    if cid and cid not in retrieved_chunk_ids:
+                        retrieved_chunk_ids.append(cid)
+
             function_response_parts.append(
                 types.Part.from_function_response(
                     name=tool_call.name,
@@ -237,7 +400,7 @@ def triage_single_ticket(client: genai.Client, ticket_id: str, ticket: dict) -> 
     else:
         final_text = response.text or ""
 
-    return {"ticket_id": ticket_id,"tools_called": tools_called,"rounds": rounds,"output": final_text}
+    return {"ticket_id": ticket_id,"tools_called": tools_called,"rounds": rounds,"output": final_text,"retrieved_chunk_ids":retrieved_chunk_ids}
 
 
 with open("tickets.json", "r", encoding="utf-8") as f:
@@ -249,9 +412,32 @@ for ticket_id, ticket in tickets_db.items():
     print("\n\n")
     print(f"Ticket: {result['ticket_id']}")
     print(f"Tools called ({result['rounds']} round(s)): {', '.join(result['tools_called']) or 'None'}")
+    if result["retrieved_chunk_ids"]:
+        print(f"Candidate chunks retrieved: {', '.join(result['retrieved_chunk_ids'])}")
     print("\n")
     print(result["output"])
     print("\n\n")
+    time.sleep(10)
+
+#----------------------------------------------------------------------------------------------------------------
+#                         USE THIS TO GET RESULT OF A PARTICULAR TICKET
+#----------------------------------------------------------------------------------------------------------------
 
 
-print(escalation_count, " is the total no of ecsalated tickets")
+# with open("tickets.json", "r", encoding="utf-8") as f:
+#     tickets_db = json.load(f)
+
+# ticket_id = "TKT_18"
+# ticket = tickets_db.get(ticket_id)
+
+# if ticket:
+#     result = triage_single_ticket(client, ticket_id, ticket)
+#     print("\n")
+#     print(f"Ticket: {result['ticket_id']}")
+#     print(f"Tools called ({result['rounds']} round(s)): {', '.join(result['tools_called']) or 'None'}")
+#     if result["retrieved_chunk_ids"]:
+#         print(f"Candidate chunks retrieved: {', '.join(result['retrieved_chunk_ids'])}")
+#     print("\n")
+#     print(result["output"])
+# else:
+#     print(f"{ticket_id} not found in tickets.json")
