@@ -1,0 +1,110 @@
+[
+  {
+    "ticket_id": "EVAL_01",
+    "subject": "Refund request for cancelled order",
+    "body": "I cancelled my order yesterday and want to know how long the refund takes.",
+    "email": "abc001@mail.com",
+    "order_id": "ORDER-001",
+    "expected_category": "return",
+    "expected_policy_topic": "refund_policy.txt"
+  },
+  {
+    "ticket_id": "EVAL_02",
+    "subject": "Return window inquiry",
+    "body": "Can I return an unopened item after 10 days of delivery?",
+    "email": "abc002@mail.com",
+    "order_id": "ORDER-002",
+    "expected_category": "return",
+    "expected_policy_topic": "return_and_replacement_policy.txt"
+  },
+  {
+    "ticket_id": "EVAL_03",
+    "subject": "Damaged product on arrival",
+    "body": "The blender arrived with a cracked jar. Is there a warranty replacement?",
+    "email": "abc003@mail.com",
+    "order_id": "ORDER-003",
+    "expected_category": "return",
+    "expected_policy_topic": "warranty_and_defective_item_policy.txt"
+  },
+  {
+    "ticket_id": "EVAL_04",
+    "subject": "Duplicate card charge",
+    "body": "My card was charged twice for the same invoice. How do I get a billing adjustment?",
+    "email": "abc004@mail.com",
+    "order_id": "ORDER-004",
+    "expected_category": "billing",
+    "expected_policy_topic": "billing_and_invoice_policy.txt"
+  },
+  {
+    "ticket_id": "EVAL_05",
+    "subject": "GST invoice missing",
+    "body": "I need my GST invoice for my last order for tax filing.",
+    "email": "abc005@mail.com",
+    "order_id": "ORDER-005",
+    "expected_category": "billing",
+    "expected_policy_topic": "billing_and_invoice_policy.txt"
+  },
+  {
+    "ticket_id": "EVAL_06",
+    "subject": "Delivery timeline question",
+    "body": "My package has been in transit for 4 days. What is the standard shipping window?",
+    "email": "abc006@mail.com",
+    "order_id": "ORDER-006",
+    "expected_category": "shipping",
+    "expected_policy_topic": "shipping_and_delivery_policy.txt"
+  },
+  {
+    "ticket_id": "EVAL_07",
+    "subject": "Change delivery address",
+    "body": "The order hasn't reached the local hub yet. Can I update the shipping address?",
+    "email": "abc007@mail.com",
+    "order_id": "ORDER-007",
+    "expected_category": "shipping",
+    "expected_policy_topic": "shipping_and_delivery_policy.txt"
+  },
+  {
+    "ticket_id": "EVAL_08",
+    "subject": "OTP not arriving on login",
+    "body": "I am trying to log into my account but the verification OTP never arrives.",
+    "email": "abc008@mail.com",
+    "order_id": "",
+    "expected_category": "bug",
+    "expected_policy_topic": "account_and_technical_support_policy.txt"
+  },
+  {
+    "ticket_id": "EVAL_09",
+    "subject": "App crashes at checkout",
+    "body": "The checkout page freezes and crashes whenever I click pay.",
+    "email": "abc009@mail.com",
+    "order_id": "",
+    "expected_category": "bug",
+    "expected_policy_topic": "account_and_technical_support_policy.txt"
+  },
+  {
+    "ticket_id": "EVAL_10",
+    "subject": "Legal threat over account lock",
+    "body": "My account is locked and I am contacting my lawyer unless a senior manager calls me today.",
+    "email": "abc010@mail.com",
+    "order_id": "",
+    "expected_category": "escalated",
+    "expected_policy_topic": "escalation_policy.txt"
+  },
+  {
+    "ticket_id": "EVAL_11",
+    "subject": "Replacement for wrong size",
+    "body": "I received a Medium shirt instead of Large and want to exchange it.",
+    "email": "abc011@mail.com",
+    "order_id": "ORDER-011",
+    "expected_category": "return",
+    "expected_policy_topic": "return_and_replacement_policy.txt"
+  },
+  {
+    "ticket_id": "EVAL_12",
+    "subject": "Random hello message",
+    "body": "Just checking if your chat window is alive today.",
+    "email": "",
+    "order_id": "",
+    "expected_category": "escalated",
+    "expected_policy_topic": null
+  }
+]

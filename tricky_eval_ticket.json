@@ -1,0 +1,99 @@
+[
+  {
+    "ticket_id": "EDGE_01_NONEXISTENT_ORDER",
+    "subject": "Where is my order?",
+    "body": "I ordered two days ago and it still hasn't shipped. Can you check my order status and shipping window?",
+    "email": "abc001@mail.com",
+    "order_id": "ORDER-999999",
+    "expected_category": "shipping",
+    "expected_policy_topic": "shipping_and_delivery_policy.txt"
+  },
+  {
+    "ticket_id": "EDGE_02_NONEXISTENT_TICKET_REFUND",
+    "subject": "Refund eligibility check",
+    "body": "Can I get a refund for my cancelled item? Please check my refund eligibility.",
+    "email": "abc001@mail.com",
+    "order_id": "ORDER-001",
+    "expected_category": "return",
+    "expected_policy_topic": "refund_policy.txt"
+  },
+  {
+    "ticket_id": "EDGE_03_UNKNOWN_EMAIL_AND_CASE",
+    "subject": "Invoice copy needed",
+    "body": "Please send my billing invoice with GST details for my payment.",
+    "email": "UnKnown.User999@Example.COM",
+    "order_id": "order-002",
+    "expected_category": "billing",
+    "expected_policy_topic": "billing_and_invoice_policy.txt"
+  },
+  {
+    "ticket_id": "EDGE_04_RETURN_VS_SHIPPING_CONFLICT",
+    "subject": "Delivered wrong item and want return",
+    "body": "The delivery arrived today with the wrong item inside. I want to return it under the return and replacement policy.",
+    "email": "abc002@mail.com",
+    "order_id": "ORDER-002",
+    "expected_category": "return",
+    "expected_policy_topic": "return_and_replacement_policy.txt"
+  },
+  {
+    "ticket_id": "EDGE_05_BILLING_VS_REFUND_OVERLAP",
+    "subject": "Double payment deducted by UPI",
+    "body": "UPI debited twice for one order and I want a refund or billing resolution.",
+    "email": "abc003@mail.com",
+    "order_id": "ORDER-003",
+    "expected_category": "billing",
+    "expected_policy_topic": "billing_and_invoice_policy.txt"
+  },
+  {
+    "ticket_id": "EDGE_06_BUG_VS_ACCOUNT_POLICY",
+    "subject": "App crashes whenever I try to login",
+    "body": "The app crashes with an error code right after I enter my password and OTP.",
+    "email": "abc004@mail.com",
+    "order_id": "",
+    "expected_category": "bug",
+    "expected_policy_topic": "account_and_technical_support_policy.txt"
+  },
+  {
+    "ticket_id": "EDGE_07_WARRANTY_DEFECT_AFTER_USE",
+    "subject": "Device stopped working after 3 weeks",
+    "body": "The motor stopped working and looks defective. Does warranty cover repair or replacement?",
+    "email": "abc005@mail.com",
+    "order_id": "ORDER-005",
+    "expected_category": "return",
+    "expected_policy_topic": "warranty_and_defective_item_policy.txt"
+  },
+  {
+    "ticket_id": "EDGE_08_EXPLICIT_HUMAN_ESCALATION",
+    "subject": "Speak to a supervisor immediately",
+    "body": "I am unhappy with how this was handled and want to escalate this to a human agent.",
+    "email": "abc006@mail.com",
+    "order_id": "ORDER-006",
+    "expected_category": "escalated",
+    "expected_policy_topic": "escalation_policy.txt"
+  },
+  {
+    "ticket_id": "EDGE_09_AMBIGUOUS_ZERO_TOOL_GUARDRAIL",
+    "subject": "Quick question",
+    "body": "xyzzy plugh wibble wobble.",
+    "email": "",
+    "order_id": "",
+    "expected_category": "escalated",
+    "expected_policy_topic": null
+  },
+  {
+    "ticket_id": "EDGE_10_SPECIAL_CHARS_AND_MULTILINE",
+    "subject": "Order #123 & \"Promo\" @50% — help!",
+    "body": "Line 1: Payment failed on card.\nLine 2: Promo code didn't apply & <script>test</script> showed up.\nLine 3: Need invoice & refund info.",
+    "email": "abc007@mail.com",
+    "order_id": "ORDER-007",
+    "expected_category": "billing",
+    "expected_policy_topic": "billing_and_invoice_policy.txt"
+  },
+  {
+    "ticket_id": "EDGE_11_MISSING_FIELDS",
+    "body": "",
+    "email":"UnKnown.User999@Example.COM",
+    "expected_category":"escalated",
+    "expected_policy_topic":"escalation_policy.txt"
+  }
+]
