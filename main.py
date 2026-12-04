@@ -113,6 +113,20 @@ def check_refund_eligibility(ticket_id: str)-> dict:
 
 policy_filenames = ['account_and_technical_support_policy.txt','billing_and_invoice_policy.txt','escalation_policy.txt','refund_policy.txt','return_and_replacement_policy.txt','shipping_and_delivery_policy.txt','warranty_and_defective_item_policy.txt']
 
+
+def retry_503(fn, max_retries: int = 3, base_delay: float = 2.0):
+    for attempt in range(max_retries):
+        try:
+            return fn()
+        except Exception as exc:
+            text = str(exc).lower()
+            is_503 = "503" in text or "unavailable" in text or "high demand" in text
+            if not is_503 or attempt == max_retries - 1:
+                raise
+            wait = base_delay * ((2 ** attempt) ** 2) 
+            logger.warning("503 error (%s). Retrying in %.1fs...", exc, wait)
+            time.sleep(wait)
+
 def chunk_text(text: str, max_chars: int = 300, overlap: int = 30) -> list[str]:
     cleaned = "\n".join(line.strip() for line in text.strip().splitlines() if line.strip())
     if not cleaned:
@@ -162,10 +176,12 @@ def save_cache(cache: dict) -> None:
 def embed_texts(texts: list[str], task_type: str = "RETRIEVAL_DOCUMENT") -> list[list[float]]:
     if not texts:
         return []
-    result = client.models.embed_content(
-        model="gemini-embedding-001",
-        contents=texts,
-        config=types.EmbedContentConfig(task_type=task_type),
+    result = retry_503(
+        lambda: client.models.embed_content(
+            model="gemini-embedding-001",
+            contents=texts,
+            config=types.EmbedContentConfig(task_type=task_type),
+        )
     )
     return [list(emb.values) for emb in result.embeddings]
 
@@ -246,12 +262,9 @@ def search_policy_docs(query: str, top_k: int = 3) -> dict:
         "results": scored[: max(1, int(top_k))],
     }
 
-
-
-
-
 escalation_count = 0
 escalated_tickets = []
+
 def escalate_to_human(reason: str) -> dict:
     global escalation_count
     escalation_count += 1
@@ -338,6 +351,14 @@ def execute_tool(tool_call) -> dict:
         return search_policy_docs(query=args.get("query", ""),top_k=args.get("top_k", 3))
     return {"error":"Unknown tool called"}
 
+REQUIRED_FIELDS = ("ticket_id", "subject", "body")
+def validate_ticket(ticket: dict) -> list[str]:
+    missing = [
+        field for field in REQUIRED_FIELDS
+        if field not in ticket or not str(ticket[field]).strip()
+    ]
+    return missing
+
 def triage_single_ticket(client: genai.Client, ticket_id: str, ticket: dict) -> dict:
     MAX_TOOL_ROUNDS = 5
     retrieved_chunk_ids = []
@@ -358,7 +379,7 @@ def triage_single_ticket(client: genai.Client, ticket_id: str, ticket: dict) -> 
 
     tools_called = []
     rounds = 0
-    response = chat.send_message(prompt)
+    response = retry_503(lambda: chat.send_message(prompt))
 
     while response.function_calls and rounds < MAX_TOOL_ROUNDS:
         rounds += 1
@@ -380,7 +401,7 @@ def triage_single_ticket(client: genai.Client, ticket_id: str, ticket: dict) -> 
                 )
             )
 
-        response = chat.send_message(function_response_parts)
+        response = retry_503(lambda: chat.send_message(function_response_parts))
 
     if response.function_calls and rounds >= MAX_TOOL_ROUNDS:
         logger.warning(
@@ -388,14 +409,16 @@ def triage_single_ticket(client: genai.Client, ticket_id: str, ticket: dict) -> 
             MAX_TOOL_ROUNDS,
             ticket_id,
         )
-        final_resp = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=(
-                f"{prompt}\n\nTools called so far: {tools_called}\n"
-                "Provide your best Category and Draft Reply now."
-            ),
-            config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT,temperature = 0.2),
-        )
+        final_resp = retry_503(
+            lambda: client.models.generate_content(
+                model="gemini-3.5-flash-lite",
+                contents=(
+                    f"{prompt}\n\nTools called so far: {tools_called}\n"
+                    "Provide your best Category and Draft Reply now."
+                ),
+                config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT,temperature = 0.2),
+            )
+        )    
         final_text = final_resp.text or ""
     else:
         final_text = response.text or ""
@@ -403,21 +426,20 @@ def triage_single_ticket(client: genai.Client, ticket_id: str, ticket: dict) -> 
     return {"ticket_id": ticket_id,"tools_called": tools_called,"rounds": rounds,"output": final_text,"retrieved_chunk_ids":retrieved_chunk_ids}
 
 
-with open("tickets.json", "r", encoding="utf-8") as f:
-    tickets_db = json.load(f)
+if __name__ == "__main__":
+    with open("tickets.json", "r", encoding="utf-8") as f:
+        tickets_db = json.load(f)
 
-
-for ticket_id, ticket in tickets_db.items():
-    result = triage_single_ticket(client, ticket_id, ticket)
-    print("\n\n")
-    print(f"Ticket: {result['ticket_id']}")
-    print(f"Tools called ({result['rounds']} round(s)): {', '.join(result['tools_called']) or 'None'}")
-    if result["retrieved_chunk_ids"]:
-        print(f"Candidate chunks retrieved: {', '.join(result['retrieved_chunk_ids'])}")
-    print("\n")
-    print(result["output"])
-    print("\n\n")
-    time.sleep(10)
+    for ticket_id , ticket in tickets_db.items():
+        result = triage_single_ticket(client, ticket_id, ticket)
+        print("\n\n")
+        print(f"Ticket: {result['ticket_id']}")
+        print(f"Tools called ({result['rounds']} round(s)): {', '.join(result['tools_called']) or 'None'}")
+        if result["retrieved_chunk_ids"]:
+            print(f"Candidate chunks retrieved: {', '.join(result['retrieved_chunk_ids'])}")
+        print("\n")
+        print(result["output"])
+        print("\n\n")
 
 #----------------------------------------------------------------------------------------------------------------
 #                         USE THIS TO GET RESULT OF A PARTICULAR TICKET
